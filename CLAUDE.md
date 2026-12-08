@@ -12,18 +12,24 @@ This repository stores cross-platform computer setup scripts, CLI utilities, and
 
 ## Guidelines for Future Agents
 
-1. **Adding New Tools / Apps**:
+1. **Everything Must Run Through the Setup Scripts (Zero Manual One-Offs)**:
+   - NEVER ask the user to run manual installation, login, or configuration commands outside the setup scripts (`bootstrap.ps1`, `bootstrap.sh`, `setup.py`, `scripts/setup_tools.py`).
+   - Whenever a new prerequisite, tool, authentication step (e.g., `gh auth login`), or configuration is needed on a machine, ALWAYS add it to the appropriate script first so the user only ever needs to run the setup script itself.
+   - This guarantees the setup repository remains the single source of truth, stays reproducible on fresh machines, and avoids forcing the user to track ad-hoc commands.
+
+2. **Adding New Tools / Apps**:
    - Add new software or runtime installers as modular functions inside `scripts/setup_tools.py`.
-   - Maintain cross-platform compatibility checking `sys.platform` (`darwin` via Homebrew, `linux` via apt/snap/curl, `win32` via winget).
+   - Maintain cross-platform compatibility checking `sys.platform` (`darwin` via Homebrew, `linux` via apt/snap/curl, `win32` via winget/mise).
+   - Prefer `mise` for cross-platform language runtimes (Python, Node, Go, Java) and CLIs where supported.
    - If adding macOS GUI apps, launch them and register them in macOS Login Items using `osascript`.
 
-2. **Terminal Logging Standards**:
+3. **Terminal Logging Standards**:
    - Use `Colors` class and helper functions (`print_step`, `print_info`, `print_success`, `print_warn`, `print_error`) for clean output.
 
-3. **Commit & Documentation Workflow**:
+4. **Commit & Documentation Workflow**:
    - Run `python3 .agents/skills/doc-auto-sync/scripts/check_doc_sync.py` to check for stale documentation topics.
      If changes touch tracked topics, update the Markdown documentation and bump topic versions in `tracked_docs.json`.
    - Before drafting git commit messages, ALWAYS run `python3 ~/scripts/git_ai_commit.py` (or `git ai-commit`) to generate a token-optimized diff summary.
 
-4. **New Repository Configuration**:
-   - Run `init-repo` (or `git init-repo`) inside any new target directory to set up memory symlinks, Firstmate, core base skills, and AI stack options.
+5. **New Repository Configuration**:
+   - Run `init-repo` (or `git init-repo`) inside any new target directory to set up memory links, core base skills, and AI stack options.
