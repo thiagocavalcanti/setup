@@ -225,6 +225,36 @@ def find_mise() -> str | None:
     return None
 
 
+def configure_git_identity():
+    git_bin = shutil.which("git") or (r"C:\Program Files\Git\cmd\git.exe" if sys.platform == "win32" else None)
+    if not git_bin or not os.path.exists(git_bin):
+        return
+
+    _, name, _, _ = run_cmd([git_bin, "config", "--global", "user.name"])
+    _, email, _, _ = run_cmd([git_bin, "config", "--global", "user.email"])
+    if name and email:
+        print_success(f"Git global identity already configured ({name} <{email}>).")
+        return
+
+    if not sys.stdin.isatty():
+        print_warn("Git global user.name/user.email not set. Run `git config --global user.name/user.email` in an interactive terminal.")
+        return
+
+    print_info("Configuring Git global identity...")
+    try:
+        if not name:
+            entered_name = input("  Git user.name [Thiago Cavalcanti]: ").strip() or "Thiago Cavalcanti"
+            run_cmd([git_bin, "config", "--global", "user.name", entered_name])
+            print_success(f"Set global git user.name = {entered_name}")
+        if not email:
+            entered_email = input("  Git user.email [thiago.ccoliveira@gmail.com]: ").strip() or "thiago.ccoliveira@gmail.com"
+            run_cmd([git_bin, "config", "--global", "user.email", entered_email])
+            print_success(f"Set global git user.email = {entered_email}")
+    except (KeyboardInterrupt, EOFError):
+        print("\n")
+        print_warn("Skipped Git identity configuration.")
+
+
 def install_git():
     print_info("Checking Git...")
     has_git = shutil.which("git") is not None or (
@@ -234,6 +264,7 @@ def install_git():
         git_bin = shutil.which("git") or r"C:\Program Files\Git\cmd\git.exe"
         ok, out, _, _ = run_cmd([git_bin, "--version"])
         print_success(f"Git is already installed ({out if ok else git_bin}).")
+        configure_git_identity()
         return
 
     if sys.platform == "win32":
@@ -245,6 +276,8 @@ def install_git():
             print_success("Git installed via Homebrew.") if ok else print_error(f"Failed to install Git: {err}")
     elif sys.platform == "linux":
         run_cmd("sudo apt-get update && sudo apt-get install -y git", shell=True)
+
+    configure_git_identity()
 
 
 def install_mise_and_runtimes() -> str | None:
@@ -322,6 +355,33 @@ def install_mise_and_runtimes() -> str | None:
     return mise_bin
 
 
+def ensure_gh_auth():
+    gh_bin = shutil.which("gh") or (r"C:\Program Files\GitHub CLI\gh.exe" if sys.platform == "win32" else None)
+    if not gh_bin or not os.path.exists(gh_bin):
+        return
+
+    ok, _, _, _ = run_cmd([gh_bin, "auth", "status"])
+    if ok:
+        print_success("GitHub CLI (gh) is already authenticated.")
+        return
+
+    if not sys.stdin.isatty():
+        print_warn("GitHub CLI (gh) is not authenticated. Run `gh auth login` in an interactive terminal.")
+        return
+
+    print_info("GitHub CLI (gh) is not authenticated. Starting interactive login...")
+    try:
+        res = subprocess.run([gh_bin, "auth", "login", "--hostname", "github.com", "--git-protocol", "https", "--web"])
+        if res.returncode == 0:
+            run_cmd([gh_bin, "auth", "setup-git"])
+            print_success("GitHub CLI authenticated and Git HTTPS credentials configured.")
+        else:
+            print_warn("GitHub CLI login was not completed. You can run `gh auth login` later.")
+    except (KeyboardInterrupt, EOFError):
+        print("\n")
+        print_warn("Skipped GitHub CLI login.")
+
+
 def install_gh(mise_bin: str | None = None):
     print_info("Checking GitHub CLI (gh)...")
     has_gh = shutil.which("gh") is not None or (
@@ -332,6 +392,7 @@ def install_gh(mise_bin: str | None = None):
         ok, out, _, _ = run_cmd([gh_bin, "--version"])
         first_line = out.splitlines()[0] if ok and out else gh_bin
         print_success(f"GitHub CLI is already installed ({first_line}).")
+        ensure_gh_auth()
         return
 
     if mise_bin:
@@ -342,6 +403,7 @@ def install_gh(mise_bin: str | None = None):
             if sys.platform == "win32":
                 refresh_windows_path()
             print_success("GitHub CLI (gh) installed globally via mise.")
+            ensure_gh_auth()
             return
         print_warn(f"Could not install gh via mise: {err or out}")
 
@@ -352,6 +414,8 @@ def install_gh(mise_bin: str | None = None):
         if brew_bin:
             ok, _, err, _ = run_cmd([brew_bin, "install", "gh"])
             print_success("GitHub CLI installed via Homebrew.") if ok else print_error(f"Failed to install gh: {err}")
+
+    ensure_gh_auth()
 
 
 def install_docker():
