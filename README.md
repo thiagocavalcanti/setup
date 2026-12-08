@@ -50,7 +50,7 @@ Running a single command (`python3 setup.py`) configures central AI memory, deve
 - **macOS Productivity Apps**: Maccy & Rectangle installed via Homebrew Cask and registered in macOS Login Items for automatic startup.
 
 ### 🎨 5. WezTerm Terminal Visuals
-- Deploys custom [`config/wezterm/wezterm.lua`](file:///Users/thiagocavalcanti/Programacao/projetos_pessoais/setup/config/wezterm/wezterm.lua) to `~/.config/wezterm/wezterm.lua`.
+- Deploys custom [`config/wezterm/wezterm.lua`](config/wezterm/wezterm.lua) to `~/.config/wezterm/wezterm.lua`.
 - **Theme**: `rose-pine-moon`
 - **Font**: `Hack Nerd Font` (size `15.0`) with automatic fallback to system fonts.
 - **Effects**: `opacity = 0.8`, macOS background blur (`50`), and dynamic focus dimming on unfocused windows.
