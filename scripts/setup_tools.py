@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 setup_tools.py: Cross-platform installer for core developer tools (Git, GitHub CLI,
-mise with Python/Node LTS/Go/Java LTS, Docker, DBeaver, WezTerm, Hack Nerd Font),
-Windows apps (PowerToys), macOS apps (Maccy, Rectangle, OpenSuperWhisper),
-and optional AI CLIs / Kunchenguid multi-agent toolsuite.
+mise with Python/Node LTS/Go/Java LTS, WSL 2 on Windows, Docker, DBeaver, WezTerm,
+Hack Nerd Font), Windows apps (PowerToys), macOS apps (Maccy, Rectangle,
+OpenSuperWhisper), and optional AI CLIs / Kunchenguid multi-agent toolsuite.
 """
 
 import argparse
@@ -20,6 +20,8 @@ from pathlib import Path
 
 
 PENDING_ADMIN_INSTALLS: list[tuple[str, str]] = []
+PENDING_ADMIN_TASKS: list[tuple[str, str]] = []
+REBOOT_REQUIRED_REASONS: list[str] = []
 
 
 def configure_terminal():
@@ -418,6 +420,121 @@ def install_gh(mise_bin: str | None = None):
     ensure_gh_auth()
 
 
+def _decode_windows_output(data: bytes) -> str:
+    """Decode output from Windows tools such as wsl.exe that emit UTF-16LE by default."""
+    if not data:
+        return ""
+    if b"\x00" in data:
+        return data.decode("utf-16-le", errors="replace").lstrip("\ufeff").strip()
+    return data.decode("utf-8", errors="replace").lstrip("\ufeff").strip()
+
+
+def run_wsl_cmd(args: list[str], timeout: int = 180):
+    """Run wsl.exe capturing raw bytes so UTF-16LE output decodes cleanly."""
+    try:
+        res = subprocess.run(args, capture_output=True, check=False, timeout=timeout)
+        return (
+            res.returncode == 0,
+            _decode_windows_output(res.stdout),
+            _decode_windows_output(res.stderr),
+            res.returncode,
+        )
+    except subprocess.TimeoutExpired:
+        return False, "", f"Command timed out after {timeout}s (may be waiting on a UAC/interactive prompt).", -2
+    except Exception as e:
+        return False, "", str(e), -1
+
+
+def find_wsl() -> str | None:
+    if sys.platform != "win32":
+        return None
+    found = shutil.which("wsl")
+    if found:
+        return found
+    system_wsl = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "System32", "wsl.exe")
+    return system_wsl if os.path.exists(system_wsl) else None
+
+
+def install_wsl() -> bool:
+    """Ensure WSL 2 is installed on Windows (required by Docker Desktop's WSL 2 backend)."""
+    if sys.platform != "win32":
+        return True
+
+    print_info("Checking WSL 2 (required for Docker Desktop backend)...")
+    wsl_bin = find_wsl()
+    if not wsl_bin:
+        print_warn("wsl.exe not found on this Windows installation. Docker Desktop WSL 2 backend requires WSL 2.")
+        return False
+
+    ver_ok, ver_out, _, _ = run_wsl_cmd([wsl_bin, "--version"], timeout=30)
+    status_ok, status_out, status_err, _ = run_wsl_cmd([wsl_bin, "--status"], timeout=30)
+
+    if ver_ok and status_ok:
+        run_wsl_cmd([wsl_bin, "--set-default-version", "2"], timeout=30)
+        first_line = ver_out.splitlines()[0] if ver_out else "WSL 2"
+        print_success(f"WSL 2 is already installed and ready ({first_line}).")
+        return True
+
+    if ver_ok and not status_ok:
+        detail = (status_err or status_out).splitlines()[0] if (status_err or status_out) else "status check failed"
+        print_warn(f"WSL 2 package is installed, but WSL is not active yet ({detail}).")
+        REBOOT_REQUIRED_REASONS.append("WSL 2 / Virtual Machine Platform activation (required before starting Docker Desktop)")
+        return False
+
+    if not is_windows_admin() and not sys.stdin.isatty():
+        print_warn(
+            "Skipping WSL 2 installation in non-interactive non-elevated session "
+            "(requires Administrator/UAC)."
+        )
+        PENDING_ADMIN_TASKS.append(("WSL 2 (Docker Desktop backend)", "wsl --install --no-distribution"))
+        return False
+
+    def _run_wsl_install(extra_args: list[str] | None = None):
+        install_args = ["--install", "--no-distribution"] + (extra_args or [])
+        if is_windows_admin():
+            return run_wsl_cmd([wsl_bin] + install_args, timeout=600)
+        arg_list = ",".join(f"'{a}'" for a in install_args)
+        escaped_bin = wsl_bin.replace("'", "''")
+        ps_cmd = (
+            f"$p = Start-Process -FilePath '{escaped_bin}' "
+            f"-ArgumentList {arg_list} -Verb RunAs -Wait -PassThru; "
+            "if ($null -eq $p) { exit 1 }; exit $p.ExitCode"
+        )
+        return run_cmd(["powershell", "-NoProfile", "-Command", ps_cmd], timeout=600)
+
+    print_info("Installing WSL 2 via `wsl --install --no-distribution` (may prompt for UAC)...")
+    ok, out, err, code = _run_wsl_install()
+    combined = f"{out}\n{err}".lower()
+    user_canceled = (
+        code == 1223
+        or "canceled by the user" in combined
+        or "cancelled by the user" in combined
+        or "cancelada pelo usu" in combined
+    )
+
+    # Fallback to --web-download if Microsoft Store acquisition failed and user did not cancel UAC
+    if code not in (0, 3010) and not user_canceled:
+        print_info("Retrying WSL 2 installation with `--web-download`...")
+        ok, out, err, code = _run_wsl_install(["--web-download"])
+
+    if code in (0, 3010):
+        _, _, _, post_status_code = run_wsl_cmd([wsl_bin, "--status"], timeout=30)
+        if code == 3010 or post_status_code != 0:
+            print_success("WSL 2 installed. A Windows restart is required to finish activating Virtual Machine Platform.")
+            REBOOT_REQUIRED_REASONS.append("WSL 2 / Virtual Machine Platform activation (required before starting Docker Desktop)")
+        else:
+            run_wsl_cmd([wsl_bin, "--set-default-version", "2"], timeout=30)
+            print_success("WSL 2 installed and ready.")
+        return True
+
+    print_warn(f"Could not install WSL 2 automatically (exit code {code}).")
+    if err or out:
+        last_line = (err or out).splitlines()[-1]
+        print_warn(f"  wsl detail: {last_line}")
+    PENDING_ADMIN_TASKS.append(("WSL 2 (Docker Desktop backend)", "wsl --install --no-distribution"))
+    return False
+
+
 def install_docker():
     print_info("Checking Docker...")
     has_docker = (
@@ -439,7 +556,8 @@ def install_docker():
         print_info("Installing Docker via official script...")
         run_cmd("curl -fsSL https://get.docker.com | sh", shell=True)
     elif sys.platform == "win32":
-        winget_install("Docker.DockerDesktop", "Docker Desktop", requires_admin=True)
+        if winget_install("Docker.DockerDesktop", "Docker Desktop", requires_admin=True):
+            REBOOT_REQUIRED_REASONS.append("Docker Desktop (sign out/restart Windows so `docker-users` group membership takes effect)")
 
 
 def install_dbeaver():
@@ -904,6 +1022,7 @@ def main():
     install_git()
     mise_bin = install_mise_and_runtimes()
     install_gh(mise_bin)
+    install_wsl()
     install_docker()
     install_dbeaver()
     install_wezterm()
@@ -925,11 +1044,19 @@ def main():
         print_info("Skipping optional Kunchenguid multi-agent suite (pass --with-kunchenguid to install).")
 
 
-    if PENDING_ADMIN_INSTALLS:
+    if PENDING_ADMIN_INSTALLS or PENDING_ADMIN_TASKS:
         print()
-        print_warn("The following Windows packages require Administrator (UAC) privileges:")
+        print_warn("Some Windows steps require Administrator (UAC) privileges. Re-run `.\\bootstrap.ps1` in an Administrator PowerShell to complete:")
+        for name, _ in PENDING_ADMIN_TASKS:
+            print(f"    - {name}")
         for pkg_id, name in PENDING_ADMIN_INSTALLS:
-            print(f"    winget install --id {pkg_id} -e --source winget --accept-package-agreements --accept-source-agreements  # {name}")
+            print(f"    - {name} ({pkg_id})")
+
+    if REBOOT_REQUIRED_REASONS:
+        print()
+        print_warn("Restart Windows before launching Docker Desktop to complete:")
+        for reason in REBOOT_REQUIRED_REASONS:
+            print(f"    - {reason}")
 
 
 if __name__ == "__main__":
