@@ -4,11 +4,12 @@ This repository stores cross-platform computer setup scripts, CLI utilities, and
 
 ## Repository Architecture
 
-- `setup.py`: Entry point script. Coordinates multi-step system setup with colorized terminal logging (`[1/N]`, `[2/N]`, `[3/N]`).
-- `ai_memory/`: Source templates for global AI memory files (`CLAUDE.md`, `OPINIONS.md`, `VOICE.md`). Deployed to `~/.config/ai-memory/` and symlinked to `~/.claude/CLAUDE.md`, `~/AGENTS.md`, `~/OPINIONS.md`, `~/VOICE.md`.
-- `scripts/setup_tools.py`: Modular installer for development runtimes (NVM, SDKMAN, Golang, Docker, DBeaver) and macOS apps (Maccy, Rectangle + startup login items).
-- `scripts/git_ai_commit.py`: Token-optimized Git diff generator for AI commit message drafting. Installed to `~/bin/git-ai-commit`.
-- `scripts/init_repo.py`: Repository initializer script. Evaluates Firstmate on machine path, links `AGENTS.md`/`CLAUDE.md`, and installs core base skills (`thiagocavalcanti/skill-doc-auto-sync`, `gh-axi`, `chrome-devtools-axi`, `skill-creator`) plus chosen AI stack (`kunchenguid` or `mattpocock`).
+- `bootstrap.ps1` / `bootstrap.sh`: Zero-prerequisite entrypoints for Windows and macOS/Linux. Install Git and `mise`, provision Python via `mise`, and launch `setup.py`.
+- `setup.py`: Entry point script. Coordinates interactive AI agent selection (Antigravity, Claude Code, or Both) and multi-step system setup with colorized terminal logging (`[1/N]`, `[2/N]`, `[3/N]`, `[4/N]`).
+- `ai_memory/`: Source templates for global AI memory files (`CLAUDE.md`, `OPINIONS.md`, `VOICE.md`). Deployed to `~/.config/ai-memory/` and linked to `~/.gemini/GEMINI.md` and/or `~/.claude/CLAUDE.md`, plus `~/AGENTS.md`, `~/OPINIONS.md`, and `~/VOICE.md`.
+- `scripts/setup_tools.py`: Modular installer for Git (+ global identity), `mise` runtimes (Python, Node LTS, Go, Java LTS), GitHub CLI (+ interactive `gh auth login`), Docker, DBeaver, WezTerm, Hack Nerd Font, Windows apps (PowerToys), macOS apps (Maccy, Rectangle, OpenSuperWhisper), and optional Claude CLI / Kunchenguid suite.
+- `scripts/git_ai_commit.py`: Token-optimized Git diff generator for AI commit message drafting. Installed to `~/bin/git-ai-commit` (`.cmd` on Windows).
+- `scripts/init_repo.py`: Repository initializer script. Reads saved agent preferences, links `AGENTS.md`/`CLAUDE.md`, and installs core base skills (`thiagocavalcanti/skill-doc-auto-sync`, `gh-axi`, `chrome-devtools-axi`, `skill-creator`) plus optional AI stacks (`core`, `mattpocock`, or `kunchenguid`).
 
 ## Guidelines for Future Agents
 
