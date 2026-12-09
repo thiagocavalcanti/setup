@@ -1,3 +1,23 @@
+---
+type: Guide
+title: Setup Repository - Agent Guide & Project Memory
+description: High-level file inventory and script responsibilities for AI coding agents
+status: stable
+generated:
+  by: process:doc-auto-sync-migrator/2.0.0
+  at: 2026-12-09T00:54:32Z
+x-doc-sync-patterns:
+  - bootstrap.ps1
+  - bootstrap.sh
+  - setup.py
+  - scripts/*.py
+x-doc-sync-migrated-from:
+  format: doc-auto-sync-v1
+  manifest_version: 1.0.0
+  topics_merged: 1
+  max_topic_version: 2
+---
+
 # Setup Repository - Agent Guide & Project Memory
 
 This repository stores cross-platform computer setup scripts, CLI utilities, and global AI memory configurations for Thiago.
@@ -28,8 +48,8 @@ This repository stores cross-platform computer setup scripts, CLI utilities, and
    - Use `Colors` class and helper functions (`print_step`, `print_info`, `print_success`, `print_warn`, `print_error`) for clean output.
 
 4. **Commit & Documentation Workflow**:
-   - Run `python3 .agents/skills/doc-auto-sync/scripts/check_doc_sync.py` to check for stale documentation topics.
-     If changes touch tracked topics, update the Markdown documentation and bump topic versions in `tracked_docs.json`.
+   - Run `python3 .agents/skills/doc-auto-sync/scripts/check_doc_sync.py --json` to check for stale OKF v0.3 documentation concepts.
+     If staged changes trigger stale concepts, update the affected Markdown files, refresh `generated.by` and `generated.at` in their YAML frontmatter, append an entry to `docs/log.md`, and confirm with `check_doc_sync.py --strict`.
    - Before drafting git commit messages, ALWAYS run `python3 ~/scripts/git_ai_commit.py` (or `git ai-commit`) to generate a token-optimized diff summary.
 
 5. **New Repository Configuration**:

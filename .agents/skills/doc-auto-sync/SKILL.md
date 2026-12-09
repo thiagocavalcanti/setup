@@ -1,43 +1,91 @@
 ---
 name: doc-auto-sync
-description: "Automatic documentation tracking and topic-versioned sync system. Installs helper scripts to initialize doc tracking and perform pre-commit verification."
+description: "OKF v0.3 native documentation auto-sync, freshness, and conformance skill. Provides zero-dependency scripts to initialize OKF bundles, migrate v1 tracked_docs.json manifests, check code-driven and time-driven drift before commits, and install git/CI gates."
 user-invocable: true
 author: Thiago Cavalcanti
 metadata:
   hermes:
-    tags: [docs, git, sync, automation, tokens]
+    tags: [docs, okf, git, sync, automation, tokens]
     category: productivity
 ---
 
-# 📚 Documentation Auto-Sync & Topic Versioning Skill
+# Documentation Auto-Sync (OKF v0.3 Native)
 
-This skill guarantees that project documentation remains **100% synchronized with code changes** while minimizing LLM token consumption via targeted topic updates.
+This skill keeps repository documentation synchronized with codebase changes using the **Open Knowledge Format (OKF) v0.3** standard while minimizing LLM token usage via deterministic local checks.
 
-## 🚀 How to Use
+## Core Principles
 
-When this skill is invoked or you are instructed to set up documentation tracking:
+- Store sync metadata directly in each Markdown document's YAML frontmatter (`type`, `sources`, `generated`, `verified`, `stale_after`, and `x-doc-sync-patterns`) instead of a central JSON manifest.
+- Keep operational instructions (`AGENTS.md`, `CLAUDE.md`) separate from domain knowledge (OKF bundles under `docs/` or `knowledge/`).
+- Preserve all unknown YAML frontmatter keys when updating documents.
+- Never fabricate `verified` entries as `human:<id>`.
+When an AI agent updates a document, update `generated.by` and `generated.at` (RFC 3339 UTC) and record the change in `log.md`.
 
-### Step 1: Initialize Tracking (First Run)
-If the project does not have a `.agents/skills/doc-auto-sync/tracked_docs.json` file, you must initialize the tracking system.
-Run the initialization script (installed by this skill into the target repository):
+## Step 1: Initialize (New Projects) or Migrate (v1 Projects)
+
+### Option A: Migrate an Existing v1 Project (`tracked_docs.json`)
+
+If `.agents/skills/doc-auto-sync/tracked_docs.json` exists, upgrade the repository to OKF v0.3 using the migration script.
+
+First preview the migration plan without modifying files:
+
 ```bash
-python3 .agents/skills/doc-auto-sync/scripts/init_doc_tracking.py
+python3 .agents/skills/doc-auto-sync/scripts/migrate_v1_to_okf.py --dry-run --json
 ```
-*Note: This script will scan for Markdown files, suggest topics based on headings, and interactively prompt the user (or you, the agent) to confirm which documents to track, generating the `tracked_docs.json` manifest.*
 
-### Step 2: Pre-Commit Documentation Sync (Continuous)
-Before drafting **any** Git commit in a tracked repository, you **MUST** run the doc sync evaluator:
+Then run the migration:
+
 ```bash
-python3 .agents/skills/doc-auto-sync/scripts/check_doc_sync.py
+python3 .agents/skills/doc-auto-sync/scripts/migrate_v1_to_okf.py
 ```
 
-#### Decision Tree based on output:
-- **If STALE topics are detected**:
-  1. Read ONLY the specific sections of the documentation files corresponding to the STALE topic IDs.
-  2. Update the Markdown documentation to accurately reflect the staged code changes.
-  3. The `check_doc_sync.py` script will have informed you of the current version. Increment that topic `version` counter by `1` in `tracked_docs.json`.
-  4. Stage the updated documentation file AND `tracked_docs.json`.
-- **If UNTRACKED docs are detected**:
-  - The script will warn you if new or heavily modified `.md` files are staged but not tracked. Prompt the user or automatically add them as new topics to `tracked_docs.json`.
-- **If NO STALE topics are detected**:
-  - Skip documentation edits completely to save tokens and maintain commit speed.
+By default, the migrator merges v1 patterns into OKF frontmatter, strips noisy `"*"` catch-all patterns, generates `index.md` and `log.md`, archives `tracked_docs.json` to `tracked_docs.v1.bak.json`, and validates conformance.
+Pass `--split-topics` if you want monolithic multi-heading v1 files split into atomic OKF concept files.
+If the report lists files under `needs_patterns`, populate their `x-doc-sync-patterns` with concrete globs (for example `["src/auth/**"]`).
+
+### Option B: Initialize a New OKF v0.3 Bundle
+
+Run the non-interactive initializer to scaffold OKF frontmatter, `index.md`, and `log.md`:
+
+```bash
+python3 .agents/skills/doc-auto-sync/scripts/init_doc_tracking.py --non-interactive --dir docs
+```
+
+Refine any empty `x-doc-sync-patterns` lists with specific code glob patterns (supporting `**` and `!negation`) or add local file entries under `sources`.
+
+## Step 2: Pre-Commit Documentation Sync (Continuous)
+
+Before drafting **any** Git commit, run the deterministic sync evaluator:
+
+```bash
+python3 .agents/skills/doc-auto-sync/scripts/check_doc_sync.py --json
+```
+
+### Decision Tree Based on Output
+
+- **If `stale_concepts` is non-empty**:
+  1. Read ONLY the affected OKF concept files listed in `stale_concepts`.
+  2. Update their Markdown content so it accurately reflects the staged code changes.
+  3. Update `generated.by` (for example `agent:antigravity/doc-auto-sync`) and `generated.at` (RFC 3339 UTC, for example `2026-12-08T21:00:00Z`).
+  4. Append a concise newest-first bullet to the bundle's `log.md` under `## YYYY-MM-DD`.
+  5. Stage the updated concept file(s) and `log.md`, then re-run `check_doc_sync.py --strict` to confirm zero failures.
+- **If `expired_concepts` is non-empty (`stale_after` passed)**:
+  1. Verify the concept against the current codebase.
+  2. Update content if needed, refresh `generated.at`, and extend `stale_after` to a future RFC 3339 UTC timestamp.
+- **If `conformance_issues` has errors or `index.md` warnings**:
+  1. Fix missing `type`, malformed RFC 3339 UTC timestamps, or broken relative Markdown links.
+  2. Run `python3 .agents/skills/doc-auto-sync/scripts/init_doc_tracking.py --sync-index --dir docs` if new concepts are missing from `index.md`.
+- **If `untracked_docs` is non-empty**:
+  1. Add OKF frontmatter (`type` + `x-doc-sync-patterns`) to new domain documentation files and register them in `index.md`.
+- **If `legacy_manifest_path` is reported**:
+  1. Recommend running `migrate_v1_to_okf.py` to upgrade from v1 to OKF v0.3.
+- **If `has_failures` is `false`**:
+  1. Skip documentation edits completely to save tokens and proceed straight to commit.
+
+## Step 3: Optional Deterministic Enforcement (Hooks & CI)
+
+To enforce documentation sync automatically without relying on prompt memory, install the Git pre-commit hook and/or GitHub Actions workflow:
+
+```bash
+python3 .agents/skills/doc-auto-sync/scripts/install_hook.py --git-hook --github-action
+```

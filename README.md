@@ -1,3 +1,27 @@
+---
+type: Guide
+title: 🚀 Personal Workstation & AI Development Setup
+description: AI memory templates, Antigravity/Claude agent selection, and global symlinks/hardlinks
+status: stable
+generated:
+  by: process:doc-auto-sync-migrator/2.0.0
+  at: 2026-12-09T00:54:32Z
+x-doc-sync-patterns:
+  - setup.py
+  - ai_memory/*
+  - scripts/init_repo.py
+  - scripts/git_ai_commit.py
+  - scripts/setup_tools.py
+  - config/wezterm/wezterm.lua
+  - bootstrap.ps1
+  - bootstrap.sh
+x-doc-sync-migrated-from:
+  format: doc-auto-sync-v1
+  manifest_version: 1.0.0
+  topics_merged: 5
+  max_topic_version: 3
+---
+
 # 🚀 Personal Workstation & AI Development Setup
 
 <p align="center">
