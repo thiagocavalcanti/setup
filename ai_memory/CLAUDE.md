@@ -6,8 +6,9 @@ These are common instructions for Thiago's agents across all scenarios.
 
 * Never use the em dash "—". Use plain dash "-" instead
 * When creating a git commit, ALWAYS use `python3 ~/scripts/git_ai_commit.py` (or `git ai-commit`) to generate a token-optimized diff summary instead of running a full un-budgeted `git diff`
-* Before creating a git commit, check documentation freshness via `python3 .agents/skills/doc-auto-sync/scripts/check_doc_sync.py` or inspect `.agents/skills/doc-auto-sync/tracked_docs.json`.
-  If staged changes match a tracked topic, update ONLY the relevant documentation section and bump its topic version counter in `tracked_docs.json`.
+* Before creating a git commit, check documentation freshness via `python3 .agents/skills/doc-auto-sync/scripts/check_doc_sync.py --json`.
+  If stale or expired OKF concepts are detected, update ONLY those affected documents, refresh `generated.by`/`generated.at` (RFC 3339 UTC), and append an entry to `log.md`.
+  If a legacy `.agents/skills/doc-auto-sync/tracked_docs.json` manifest is present, prefer migrating it via `python3 .agents/skills/doc-auto-sync/scripts/migrate_v1_to_okf.py` (or update the matched topic and bump its version counter if still on v1).
 * When writing commit messages, NEVER auto-add your agent name as co-author
 * Never manually modify CHANGELOG.md files or any files that are marked as auto-generated
 * When writing or substantially editing long Markdown files, put each full sentence on its own line.
