@@ -1,0 +1,76 @@
+{
+  "version": "1.0.0",
+  "tracked_files": [
+    {
+      "path": "README.md",
+      "topics": [
+        {
+          "id": "ai-global-memory",
+          "name": "Centralized AI Global Memory",
+          "version": 2,
+          "description": "AI memory templates, Antigravity/Claude agent selection, and global symlinks/hardlinks",
+          "match_patterns": [
+            "setup.py",
+            "ai_memory/*"
+          ]
+        },
+        {
+          "id": "repo-initializer-cli",
+          "name": "Repository Initializer & CLI Utilities",
+          "version": 2,
+          "description": "init-repo, git-ai-commit, agent preference sync, and skill stacks",
+          "match_patterns": [
+            "scripts/init_repo.py",
+            "scripts/git_ai_commit.py"
+          ]
+        },
+        {
+          "id": "developer-runtimes-apps",
+          "name": "Developer Runtimes & Applications",
+          "version": 2,
+          "description": "Git, GitHub CLI (gh), mise runtimes (Python, Node LTS, Go, Java LTS), Docker, DBeaver, Fonts, PowerToys, and macOS apps",
+          "match_patterns": [
+            "scripts/setup_tools.py"
+          ]
+        },
+        {
+          "id": "wezterm-visuals",
+          "name": "WezTerm Terminal Visuals",
+          "version": 2,
+          "description": "Cross-platform WezTerm theme, fonts, Windows Acrylic/decorations, and macOS blur",
+          "match_patterns": [
+            "config/wezterm/wezterm.lua"
+          ]
+        },
+        {
+          "id": "quick-start-architecture",
+          "name": "Quick Start & Repository Architecture",
+          "version": 2,
+          "description": "Windows/Unix bootstrap entrypoints, CLI flags, and repository file tree",
+          "match_patterns": [
+            "bootstrap.ps1",
+            "bootstrap.sh",
+            "setup.py"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "CLAUDE.md",
+      "topics": [
+        {
+          "id": "repository-architecture",
+          "name": "Repository Architecture",
+          "version": 2,
+          "description": "High-level file inventory and script responsibilities for AI coding agents",
+          "match_patterns": [
+            "bootstrap.ps1",
+            "bootstrap.sh",
+            "setup.py",
+            "scripts/*.py"
+          ]
+        }
+      ]
+    }
+  ]
+}

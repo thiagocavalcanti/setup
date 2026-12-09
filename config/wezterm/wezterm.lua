@@ -2,19 +2,32 @@ local wezterm = require("wezterm")
 
 local config = wezterm.config_builder()
 
+local is_windows = wezterm.target_triple:find("windows") ~= nil
+local is_macos = wezterm.target_triple:find("darwin") ~= nil
+
 config.color_scheme = "rose-pine-moon"
 config.font = wezterm.font_with_fallback({
   "Hack Nerd Font",
   "HackNerdFont-Regular",
+  "Cascadia Mono",
+  "Consolas",
   "Menlo",
   "Monaco",
   "Courier New",
 })
 config.font_size = 15.0
 config.window_background_opacity = 0.8
-config.macos_window_background_blur = 50
 config.hide_tab_bar_if_only_one_tab = true
-config.window_decorations = "RESIZE"
+
+if is_macos then
+  config.macos_window_background_blur = 50
+  config.window_decorations = "RESIZE"
+elseif is_windows then
+  config.win32_system_backdrop = "Acrylic"
+  config.window_decorations = "INTEGRATED_BUTTONS|RESIZE"
+else
+  config.window_decorations = "RESIZE"
+end
 
 -- Dim unfocused windows so the focused one is obvious at a glance.
 local UNFOCUSED_FOREGROUND_TEXT_HSB = { hue = 1.0, saturation = 0.25, brightness = 0.45 }
