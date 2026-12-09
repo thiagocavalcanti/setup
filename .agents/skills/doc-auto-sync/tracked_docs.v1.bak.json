@@ -7,7 +7,7 @@
         {
           "id": "ai-global-memory",
           "name": "Centralized AI Global Memory",
-          "version": 2,
+          "version": 3,
           "description": "AI memory templates, Antigravity/Claude agent selection, and global symlinks/hardlinks",
           "match_patterns": [
             "setup.py",
