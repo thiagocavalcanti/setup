@@ -4,8 +4,8 @@ title: 🚀 Personal Workstation & AI Development Setup
 description: AI memory templates, Antigravity/Claude agent selection, and global symlinks/hardlinks
 status: stable
 generated:
-  by: process:doc-auto-sync-migrator/2.0.0
-  at: 2026-12-09T00:54:32Z
+  by: agent:antigravity/doc-auto-sync
+  at: 2026-12-09T01:12:40Z
 x-doc-sync-patterns:
   - setup.py
   - ai_memory/*
@@ -68,7 +68,7 @@ Running a single bootstrap command (`.\bootstrap.ps1` on Windows or `./bootstrap
   - **Node.js** (`node@lts`)
   - **Go** (`go@latest`)
   - **Java** (`java@lts`)
-- **Core Dev Apps**: **Docker**, **DBeaver Community**, **WezTerm**, and **Hack Nerd Font** (auto-installed on macOS, Linux, and Windows user scope).
+- **Core Dev Apps**: **Docker** (with automated **WSL 2** provisioning via `wsl --install --no-distribution` on Windows before Docker Desktop), **DBeaver Community**, **WezTerm**, and **Hack Nerd Font** (auto-installed on macOS, Linux, and Windows user scope).
 - **Windows Productivity Apps**: **Microsoft PowerToys** (installed via `winget`).
 - **macOS Productivity Apps**: **Maccy**, **Rectangle**, and **OpenSuperWhisper** (configured with auto-detection for English and Brazilian Portuguese) installed via Homebrew Cask and registered in macOS Login Items.
 - **Claude Code CLI** *(when Claude is selected)*: Installs `@anthropic-ai/claude-code` via `npm`.

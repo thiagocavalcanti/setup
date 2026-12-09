@@ -4,8 +4,8 @@ title: Setup Repository - Agent Guide & Project Memory
 description: High-level file inventory and script responsibilities for AI coding agents
 status: stable
 generated:
-  by: process:doc-auto-sync-migrator/2.0.0
-  at: 2026-12-09T00:54:32Z
+  by: agent:antigravity/doc-auto-sync
+  at: 2026-12-09T01:12:40Z
 x-doc-sync-patterns:
   - bootstrap.ps1
   - bootstrap.sh
@@ -27,7 +27,7 @@ This repository stores cross-platform computer setup scripts, CLI utilities, and
 - `bootstrap.ps1` / `bootstrap.sh`: Zero-prerequisite entrypoints for Windows and macOS/Linux. Install Git and `mise`, provision Python via `mise`, and launch `setup.py`.
 - `setup.py`: Entry point script. Coordinates interactive AI agent selection (Antigravity, Claude Code, or Both) and multi-step system setup with colorized terminal logging (`[1/N]`, `[2/N]`, `[3/N]`, `[4/N]`).
 - `ai_memory/`: Source templates for global AI memory files (`CLAUDE.md`, `OPINIONS.md`, `VOICE.md`). Deployed to `~/.config/ai-memory/` and linked to `~/.gemini/GEMINI.md` and/or `~/.claude/CLAUDE.md`, plus `~/AGENTS.md`, `~/OPINIONS.md`, and `~/VOICE.md`.
-- `scripts/setup_tools.py`: Modular installer for Git (+ global identity), `mise` runtimes (Python, Node LTS, Go, Java LTS), GitHub CLI (+ interactive `gh auth login`), Docker, DBeaver, WezTerm, Hack Nerd Font, Windows apps (PowerToys), macOS apps (Maccy, Rectangle, OpenSuperWhisper), and optional Claude CLI / Kunchenguid suite.
+- `scripts/setup_tools.py`: Modular installer for Git (+ global identity), `mise` runtimes (Python, Node LTS, Go, Java LTS), GitHub CLI (+ interactive `gh auth login`), WSL 2 (Windows prerequisite for Docker Desktop), Docker, DBeaver, WezTerm, Hack Nerd Font, Windows apps (PowerToys), macOS apps (Maccy, Rectangle, OpenSuperWhisper), and optional Claude CLI / Kunchenguid suite.
 - `scripts/git_ai_commit.py`: Token-optimized Git diff generator for AI commit message drafting. Installed to `~/bin/git-ai-commit` (`.cmd` on Windows).
 - `scripts/init_repo.py`: Repository initializer script. Reads saved agent preferences, links `AGENTS.md`/`CLAUDE.md`, and installs core base skills (`thiagocavalcanti/skill-doc-auto-sync`, `gh-axi`, `chrome-devtools-axi`, `skill-creator`) plus optional AI stacks (`core`, `mattpocock`, or `kunchenguid`).
 
